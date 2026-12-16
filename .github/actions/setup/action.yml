@@ -1,0 +1,18 @@
+name: Setup runner session
+description: Azure sign-in with GitHub OIDC (no stored secrets) and load config/env.yaml into CFG_* variables.
+inputs:
+  client-id: { description: Pipeline app (client) ID, required: true }
+  tenant-id: { description: Entra tenant ID, required: true }
+  subscription-id: { description: Azure subscription ID, required: true }
+runs:
+  using: composite
+  steps:
+    - name: Azure login (OIDC)
+      uses: azure/login@v2
+      with:
+        client-id: ${{ inputs.client-id }}
+        tenant-id: ${{ inputs.tenant-id }}
+        subscription-id: ${{ inputs.subscription-id }}
+    - name: Load config/env.yaml
+      shell: pwsh
+      run: python scripts/load_config.py >> $env:GITHUB_ENV

@@ -1,0 +1,31 @@
+name: "70 - Build and deploy app"
+# Build the image in ACR and deploy 3 HTTPS replicas
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  run:
+    name: "70 - Build and deploy app"
+    runs-on: [self-hosted, azlocal]
+    environment: demo
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run scripts/70-app.ps1
+        shell: pwsh
+        run: ./scripts/70-app.ps1
+      - name: Publish client certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-tls-certificate
+          path: out/app-tls.crt

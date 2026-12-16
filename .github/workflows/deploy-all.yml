@@ -1,0 +1,47 @@
+name: "Deploy all (end to end)"
+# Runs every module in order. Each module can also be run on its own from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      run_resilience:
+        description: Also run the disruptive resilience tests at the end
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aksarc-sqlmi-demo
+  cancel-in-progress: false
+
+jobs:
+  platform:
+    uses: ./.github/workflows/10-platform-check.yml
+  foundation:
+    needs: platform
+    uses: ./.github/workflows/20-foundation.yml
+    with: { action: apply }
+  aks:
+    needs: foundation
+    uses: ./.github/workflows/30-aks.yml
+  arc-data:
+    needs: aks
+    uses: ./.github/workflows/40-arc-data.yml
+  sqlmi:
+    needs: arc-data
+    uses: ./.github/workflows/50-sqlmi.yml
+  data:
+    needs: sqlmi
+    uses: ./.github/workflows/60-data.yml
+  app:
+    needs: data
+    uses: ./.github/workflows/70-app.yml
+  tests:
+    needs: app
+    uses: ./.github/workflows/80-tests.yml
+  resilience:
+    needs: tests
+    if: inputs.run_resilience
+    uses: ./.github/workflows/85-resilience.yml

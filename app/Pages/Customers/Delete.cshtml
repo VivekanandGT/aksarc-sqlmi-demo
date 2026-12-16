@@ -1,0 +1,13 @@
+@page "{id:int}"
+@model DemoApp.Pages.Customers.DeleteModel
+@{
+    ViewData["Title"] = "Delete customer";
+}
+<h2>Delete customer #@Model.Item!.CustomerID</h2>
+<div class="bg-white p-4 rounded border">
+    <p>Delete <strong>@Model.Item.FirstName @Model.Item.LastName</strong> (@Model.Item.CompanyName)?</p>
+    <form method="post">
+        <button class="btn btn-danger">Yes, delete</button>
+        <a class="btn btn-secondary" href="/">Cancel</a>
+    </form>
+</div>

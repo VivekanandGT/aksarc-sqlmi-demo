@@ -1,0 +1,86 @@
+# Rendered by scripts/70-app.ps1: __TOKENS__ are replaced from config/env.yaml and Key Vault.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demoapp
+  namespace: __NAMESPACE__
+  labels: { app: demoapp }
+spec:
+  replicas: __REPLICAS__
+  selector:
+    matchLabels: { app: demoapp }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 1, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: demoapp }
+    spec:
+      imagePullSecrets:
+        - name: acr-pull
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels: { app: demoapp }
+      containers:
+        - name: web
+          image: __IMAGE__
+          ports:
+            - { name: https, containerPort: 8443 }
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: ASPNETCORE_URLS, value: "https://+:8443;http://+:8080" }
+            - { name: ASPNETCORE_Kestrel__Certificates__Default__Path, value: /certs/tls.crt }
+            - { name: ASPNETCORE_Kestrel__Certificates__Default__KeyPath, value: /certs/tls.key }
+            - { name: AzureAd__TenantId, value: "__TENANT_ID__" }
+            - { name: AzureAd__ClientId, value: "__CLIENT_ID__" }
+            - name: AzureAd__ClientSecret
+              valueFrom: { secretKeyRef: { name: demoapp-secrets, key: clientSecret } }
+            - name: ConnectionStrings__Sql
+              valueFrom: { secretKeyRef: { name: demoapp-secrets, key: sqlConn } }
+            - name: ApiKey
+              valueFrom: { secretKeyRef: { name: demoapp-secrets, key: apiKey } }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: NODE_NAME
+              valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+          volumeMounts:
+            - { name: certs, mountPath: /certs, readOnly: true }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: certs
+          secret: { secretName: demoapp-tls }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: demoapp-pdb
+  namespace: __NAMESPACE__
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels: { app: demoapp }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demoapp
+  namespace: __NAMESPACE__
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: __LB_IP__
+spec:
+  type: LoadBalancer
+  selector: { app: demoapp }
+  ports:
+    - { name: https, port: 443, targetPort: 8443 }

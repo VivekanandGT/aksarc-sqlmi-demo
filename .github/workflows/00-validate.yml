@@ -1,0 +1,54 @@
+name: "00 - Validate (CI)"
+# Static checks on every push and pull request. No Azure access needed.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.9.8 }
+      - name: Terraform fmt + validate
+        working-directory: terraform/foundation
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: PowerShell script analysis
+        shell: pwsh
+        run: |
+          $r = Invoke-ScriptAnalyzer -Path scripts,bootstrap -Recurse -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { throw "PSScriptAnalyzer found errors" }
+
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Python lint + test collection
+        run: |
+          pip install -r tests/requirements.txt pyflakes --quiet
+          python -m pyflakes tests scripts/load_config.py
+          python scripts/load_config.py > /dev/null
+          cd tests && python -m pytest --collect-only -q -p no:cacheprovider -o addopts=""
+
+      - name: YAML parse (config, k8s, workflows)
+        run: |
+          python - <<'PY'
+          import glob, yaml
+          for f in ["config/env.yaml", *glob.glob(".github/workflows/*.yml"), ".github/actions/setup/action.yml"]:
+              yaml.safe_load(open(f))
+          list(yaml.safe_load_all(open("k8s/demoapp.yaml")))
+          print("YAML OK")
+          PY
+
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - name: Build app
+        run: dotnet build app/DemoApp.csproj -c Release

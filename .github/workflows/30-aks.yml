@@ -1,0 +1,26 @@
+name: "30 - AKS cluster"
+# AKS on Azure Local with Azure RBAC, admin group access and MetalLB
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  run:
+    name: "30 - AKS cluster"
+    runs-on: [self-hosted, azlocal]
+    environment: demo
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run scripts/30-aks.ps1
+        shell: pwsh
+        run: ./scripts/30-aks.ps1

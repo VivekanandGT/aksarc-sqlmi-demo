@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Anunta Demo App</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/">Anunta Demo &middot; AKS on Azure Local + Arc SQL MI</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            var role = User.IsInRole("Editor") ? "Editor" : User.IsInRole("Viewer") ? "Viewer" : "No role";
+            <span class="navbar-text text-light">
+                @User.Identity.Name &middot; <span class="badge bg-info text-dark">@role</span>
+                <a class="btn btn-sm btn-outline-light ms-2" asp-area="MicrosoftIdentity" asp-controller="Account" asp-action="SignOut">Sign out</a>
+            </span>
+        }
+    </div>
+</nav>
+<main class="container">
+    @if (TempData["Msg"] is string msg)
+    {
+        <div class="alert alert-success">@msg</div>
+    }
+    @if (TempData["Err"] is string err)
+    {
+        <div class="alert alert-danger">@err</div>
+    }
+    @RenderBody()
+</main>
+<footer class="container text-muted small mt-4 mb-3">
+    Served by pod <strong>@(Environment.GetEnvironmentVariable("POD_NAME") ?? Environment.MachineName)</strong>
+    on node <strong>@(Environment.GetEnvironmentVariable("NODE_NAME") ?? "?")</strong>
+    &middot; @DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+</footer>
+</body>
+</html>

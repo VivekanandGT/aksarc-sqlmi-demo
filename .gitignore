@@ -1,0 +1,17 @@
+# build / runtime output
+out/
+app/bin/
+app/obj/
+# terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+.terraform.lock.hcl.bak
+# python
+__pycache__/
+.pytest_cache/
+# never commit credentials
+*.pfx
+*.key
+kubeconfig*

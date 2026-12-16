@@ -1,0 +1,10 @@
+@page
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+@{
+    ViewData["Title"] = "Error";
+}
+<div class="alert alert-danger">
+    <h4>Something went wrong.</h4>
+    <p>If a database failover is in progress, wait a few seconds and refresh.</p>
+    <a class="btn btn-primary" href="/">Back to customers</a>
+</div>

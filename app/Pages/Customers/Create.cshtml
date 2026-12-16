@@ -1,0 +1,13 @@
+@page
+@model DemoApp.Pages.Customers.CreateModel
+@{
+    ViewData["Title"] = "Add customer";
+}
+<h2>Add customer</h2>
+<form method="post" class="bg-white p-4 rounded border">
+    <partial name="_Form" for="Input" />
+    <div class="mt-4">
+        <button class="btn btn-success">Save</button>
+        <a class="btn btn-secondary" href="/">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,26 @@
+name: "60 - Sample data and logins"
+# Restore AdventureWorksLT and create demoapp / pbireader logins
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  run:
+    name: "60 - Sample data and logins"
+    runs-on: [self-hosted, azlocal]
+    environment: demo
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run scripts/60-data.ps1
+        shell: pwsh
+        run: ./scripts/60-data.ps1

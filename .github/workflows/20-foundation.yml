@@ -1,0 +1,55 @@
+name: "20 - Foundation (Terraform)"
+# Resource group, Key Vault, ACR, Entra app + roles + admin group, generated secrets and certificates.
+# Runs on a GitHub-hosted runner: it only talks to Azure and Entra, not to the private network.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: plan or apply
+        type: choice
+        options: [plan, apply]
+        default: plan
+  workflow_call:
+    inputs:
+      action: { type: string, default: apply }
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  terraform:
+    name: "Terraform ${{ inputs.action }}"
+    runs-on: ubuntu-latest
+    environment: demo
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: terraform/foundation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.9.8 }
+      - name: Suffix from config
+        run: echo "SUFFIX=$(awk '/^ *suffix:/ {print $2; exit}' ../../config/env.yaml)" >> "$GITHUB_ENV"
+      - name: terraform init
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}"
+          -backend-config="key=foundation-${SUFFIX}.tfstate"
+      - name: terraform plan
+        run: terraform plan -input=false -out=tfplan
+      - name: terraform apply
+        if: inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve tfplan
+      - name: Outputs
+        if: inputs.action == 'apply'
+        run: terraform output

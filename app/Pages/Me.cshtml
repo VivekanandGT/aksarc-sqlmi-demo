@@ -1,0 +1,16 @@
+@page
+@{
+    ViewData["Title"] = "My claims";
+}
+<h3>Signed-in user claims</h3>
+<p>Editor: <strong>@User.IsInRole("Editor")</strong> &middot; Viewer: <strong>@User.IsInRole("Viewer")</strong></p>
+<table class="table table-sm bg-white">
+    <thead><tr><th>Type</th><th>Value</th></tr></thead>
+    <tbody>
+    @foreach (var c in User.Claims)
+    {
+        <tr><td class="small">@c.Type</td><td class="small">@c.Value</td></tr>
+    }
+    </tbody>
+</table>
+<a class="btn btn-secondary" href="/">Back</a>
